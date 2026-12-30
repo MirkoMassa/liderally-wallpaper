@@ -1,10 +1,10 @@
 # Liderally
 
-**A macOS video wallpaper that starts from frame one when you open the lid. Literally that.**
+**A macOS video wallpaper that starts from frame one when you open the lid, that's liderally it.**
 
-I wanted an animated wallpaper with an actual opening scene: the screen is dark, something wakes up, and the rest of the loop takes it from there. It's a great idea right up until macOS gets involved. Video wallpapers pause when you leave and resume when you come back, so I'd open my laptop and land at second 31 of a 48-second loop, long after the good part.
+I wanted an animated wallpaper with an actual opening scene: it's a great idea right up until macOS doesn't like it, since vdeo wallpapers pause when you leave and resume when you come back.
 
-The app I was using resumed too, and I couldn't find a setting to change it. So I did the proportionate thing and built a wallpaper app around a single `if`.
+This app aims to solve this particular issue, that's it.
 
 ## The rule
 
