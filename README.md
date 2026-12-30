@@ -1,6 +1,6 @@
 # Liderally
 
-**Let a macOS video wallpaper starts from frame one when you open the lid, that's liderally it.**
+**Let a macOS video wallpaper start from frame one when you open the lid, that's liderally it.**
 
 I wanted an animated wallpaper with an actual opening scene: it's a great idea right up until macOS doesn't like it, since video wallpapers pause when you leave and resume when you come back.
 
