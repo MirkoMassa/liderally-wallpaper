@@ -1,4 +1,4 @@
-# phosphene reference
+# Liderally reference
 
 [Overview](README.md)
 
@@ -6,7 +6,7 @@
 
 ```
 ┌─────────────────────────┐         ┌──────────────────────────────┐
-│  Phosphene.app          │         │  PhospheneExtension.appex     │
+│  Liderally.app          │         │  LiderallyExtension.appex     │
 │  (menu bar UI)          │         │  (host: WallpaperAgent)       │
 │                         │         │                              │
 │  • Library management   │  Darwin │  • XPC handler                │
@@ -18,7 +18,7 @@
                   └──────────────┬───────────────┘
                                  ▼
                   Extension sandbox container
-                  (~/Library/Containers/glass.kagerou.phosphene.extension
+                  (~/Library/Containers/it.mirkomassa.liderally.extension
                        /Data/Documents)
                   • Video library + variants
                   • WallpaperPrefs.plist
@@ -31,23 +31,17 @@
 > deliberate, documented contract rather than an App Group container — the app's
 > only job is to populate the directory the extension reads from.
 
-**App side** (`Phosphene/`) — SwiftUI menu-bar app. Manages the on-disk video library, transcodes optional lower-resolution variants via `VideoOptimizationService`, exposes preferences, and posts a Darwin notification when the library changes.
+**App side** (`Liderally/`) — SwiftUI menu-bar app. Manages the on-disk video library, transcodes optional lower-resolution variants via `VideoOptimizationService`, exposes preferences, and posts a Darwin notification when the library changes.
 
-**Extension side** (`PhospheneExtension/`) — runs inside the system `WallpaperAgent` process when a Phosphene wallpaper is active. Loads `WallpaperExtensionKit.framework` at runtime, registers as a wallpaper provider, and renders frames into a remote `CAContext` via `AVSampleBufferDisplayLayer`. It receives XPC `acquire` / `update` / `invalidate` / `snapshot` calls from `WallpaperAgent` and routes presentation-mode changes through `PlaybackPolicy`.
+**Extension side** (`LiderallyExtension/`) — runs inside the system `WallpaperAgent` process when a Liderally wallpaper is active. Loads `WallpaperExtensionKit.framework` at runtime, registers as a wallpaper provider, and renders frames into a remote `CAContext` via `AVSampleBufferDisplayLayer`. It receives XPC `acquire` / `update` / `invalidate` / `snapshot` calls from `WallpaperAgent` and routes presentation-mode changes through `PlaybackPolicy`.
 
 **`PlaybackPolicy`** is the single source of truth for playback behavior. Inputs (thermal state, battery, presentation mode, user pause, occlusion, etc.) collapse to one of `full / reduced / minimal / paused`. Events reach it through a reducer and one observable target per surface; see [PLAYBACK-STATE.md](PLAYBACK-STATE.md).
 
 **`VideoRenderer`** owns the decode pipeline. Instead of `AVPlayerLayer` — which silently fails inside a remote `CAContext` — it drives `AVSampleBufferDisplayLayer` manually: one `AVAssetReader` for the current loop, a preloaded one for the next, and a PTS offset that grows across loops to keep the timeline monotonically increasing. Result is glitch-free looping without flushing the renderer.
 
-## Reporting
-
-Release keeps the `usageCounting` preference and its existing identity in `Application Support/Phosphene/Digoxin`. The counting and crash-report tiers both use the registered `phosphene` app ID. The crash-report tier adds scrubbed app crash reports to the daily check-in.
-
-Debug uses `usageCountingDebug` and stores its reporting data under `Application Support/Phosphene/Debug`. Its endpoint defaults to `http://127.0.0.1:9130/api/digoxin` and can be set with `PHOSPHENE_DIGOXIN_URL`.
-
 ## Quirks worth knowing
 
-- **`WallpaperSnapshotXPC` swizzle.** The system's snapshot encoder checks `type(of: coder) == NSXPCCoder.self`, but the real coder is a subclass. Without the runtime swizzle in `PhospheneExtension.swift`, snapshots silently encode to nothing and you get a grey lock screen during transitions.
+- **`WallpaperSnapshotXPC` swizzle.** The system's snapshot encoder checks `type(of: coder) == NSXPCCoder.self`, but the real coder is a subclass. Without the runtime swizzle in `LiderallyExtension.swift`, snapshots silently encode to nothing and you get a grey lock screen during transitions.
 - **Mirror-based XPC parsing.** Apple's request types (`WallpaperCreationRequestXPC` etc.) aren't part of any public SDK header. The extension reads them via `Mirror` reflection. If Apple renames fields, expect surgical breakage.
 - **Variants are advisory.** A "1080p@30" variant won't be selected if Power-Monitor thinks we're on AC and idle — `PlaybackPolicy` always picks the highest tier that's still allowed.
 
@@ -56,7 +50,7 @@ Debug uses `usageCountingDebug` and stores its reporting data under `Application
 The extension writes a rotating log (1 MB × 3) to:
 
 ```
-~/Library/Containers/glass.kagerou.phosphene.extension/Data/Documents/extension.log
+~/Library/Containers/it.mirkomassa.liderally.extension/Data/Documents/extension.log
 ```
 
 By default it records only the meaningful events — wallpaper switches, presentation/state
@@ -70,23 +64,21 @@ Create a marker file in the extension's container, then restart the wallpaper ag
 extension relaunches and picks it up:
 
 ```sh
-touch ~/Library/Containers/glass.kagerou.phosphene.extension/Data/Documents/VERBOSE_LOG
+touch ~/Library/Containers/it.mirkomassa.liderally.extension/Data/Documents/VERBOSE_LOG
 killall WallpaperAgent
 ```
 
 Disable it again by removing the marker and restarting the agent:
 
 ```sh
-trash ~/Library/Containers/glass.kagerou.phosphene.extension/Data/Documents/VERBOSE_LOG   # or rm
+trash ~/Library/Containers/it.mirkomassa.liderally.extension/Data/Documents/VERBOSE_LOG   # or rm
 killall WallpaperAgent
 ```
-
-Attach the (verbose) log to a bug report — see `.github/ISSUE_TEMPLATE`.
 
 ### Wallpaper stuck, grey, or showing the wrong video
 
 Rapidly switching video wallpapers in System Settings can wedge the system `WallpaperAgent`
-(an Apple-side state desync, not Phosphene's renderer). Phosphene detects this and auto-heals
+(an Apple-side state desync, not Liderally's renderer). Liderally detects this and auto-heals
 by restarting the agent, but if a wallpaper is ever stuck, grey, or showing the wrong clip,
 use the menu bar → **Restart Wallpaper Agent** to recover immediately (equivalent to
 `killall WallpaperAgent`).
@@ -94,7 +86,7 @@ use the menu bar → **Restart Wallpaper Agent** to recover immediately (equival
 ### Settings preview shows the system default (Golden Gate) while a video is selected
 
 `WallpaperAgent` caches the LaunchServices record of the extension it last launched. After
-a rebuild or archive registers a new copy of `PhospheneExtension.appex` and that copy is
+a rebuild or archive registers a new copy of `LiderallyExtension.appex` and that copy is
 later deleted, the agent keeps launching the deleted path: every new acquire (the System
 Settings preview, a new Space) fails with `Failed to create Wallpaper:
 com.apple.extensionKit.errorDomain (2)` in the unified log and the resolver substitutes the
@@ -102,6 +94,6 @@ default Aerial. The desktop keeps playing because its surface was acquired earli
 Re-register the installed app and restart the agent:
 
 ```sh
-/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f /Applications/Phosphene.app
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f /Applications/Liderally.app
 killall WallpaperAgent
 ```

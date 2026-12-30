@@ -1,56 +1,52 @@
-# Phosphene
+# Liderally
 
-[English](README.md) · [简体中文](README.zh-CN.md)
+**A macOS video wallpaper that starts from frame one when you open the lid. Literally that.**
 
-Phosphene adds your videos to System Settings → Wallpaper through the same wallpaper pipeline as Apple’s Aerials. macOS plays them on the desktop and lock screen, even after you quit the app. It also turns **Wallpaper Engine** wallpapers from the Steam Workshop into video wallpapers.
+I wanted an animated wallpaper with an actual opening scene: the screen is dark, something wakes up, and the rest of the loop takes it from there. It's a great idea right up until macOS gets involved. Video wallpapers pause when you leave and resume when you come back, so I'd open my laptop and land at second 31 of a 48-second loop, long after the good part.
 
-<a href="https://kagerou.glass/get/phosphene?from=readme"><img src=".github/download.svg" alt="Download Phosphene for Mac" width="360" height="80"></a>
+The app I was using resumed too, and I couldn't find a setting to change it. So I did the proportionate thing and built a wallpaper app around a single `if`.
 
-![Phosphene videos in System Settings → Wallpaper](.github/phosphene-settings.png)
+## The rule
 
-## Highlights
+| What happens | What the video does |
+|---|---|
+| You physically open the lid | Starts over from the first frame |
+| You lock or unlock with the lid open | Carries on from where it was |
+| The display sleeps and wakes with the lid open | Carries on from where it was |
+| Anything at all, on an external display | Ignores the lid |
 
-- Use Wallpaper Engine wallpapers from the Steam Workshop: subscribe in Steam, and Phosphene makes a looping video of each.
-- Select personal videos alongside Apple’s wallpapers in System Settings.
-- Keep desktop and lock-screen playback running after quitting Phosphene.
-- Pause playback under covered desktops and adjust decoding to power and thermal conditions.
+That's the feature. If your wallpaper is a seamless loop with no beginning, you don't need this app. If yours has an entrance, you might be the second person who does.
 
-<details>
-<summary>Full feature list</summary>
+## How it works
 
-- Import videos in the **Library** window and select them in **System Settings → Wallpaper**.
-- Wallpaper selection per display or Space, plus a **Lock Screen**-only playback mode.
-- Desktop and lock-screen playback through the macOS wallpaper pipeline.
-- MP4, MOV, and other AVFoundation-readable inputs; gapless looping and lock/unlock transitions.
-- Menu-bar preview, pause, display switching, and launch at login.
-- Visibility, power, and thermal-aware playback; optional lower-resolution variants.
-- **Restart Wallpaper Agent** from the menu bar for stuck playback.
-- A **Wallpaper Engine** section: Steam Workshop downloads from Sevoflurane, CrossOver or Whisky become looping videos.
+- A display wake or an unlock isn't the same thing as opening the lid. `LidMonitor` watches the clamshell state on the power management root domain, which reports the lid itself.
+- When the lid closes and the display goes to sleep, the renderer rewinds and holds the first frame. The aim is to have it ready when the lid opens, with no flash of wherever the video was before.
+- Everything goes through one pure reducer (`PlaybackModel.swift`), so the table above is also a set of unit tests.
 
-</details>
+[PLAYBACK-STATE.md](PLAYBACK-STATE.md) has the details, [REFERENCE.md](REFERENCE.md) the architecture and troubleshooting.
 
-## Light and dark wallpapers
+## Status
 
-Select two videos in the Library to create a light/dark pair. Compatible videos keep their original files. The pair converter can give two clips matching dimensions, frame timing, color format, and keyframes. The resulting pair appears as one choice in System Settings → Wallpaper. **Automatic** follows the Mac’s appearance, while **Light** and **Dark** pin the selected version. Splitting a pair restores the two individual Library entries.
+Early, and built for one laptop: mine. It compiles and the unit tests pass. The lid behaviour still needs proper testing on real hardware, so treat this as a work in progress.
 
-HDR playback supports HLG and PQ. **Dynamic Range** controls highlight brightness at playback time. When creating optimized versions, **Convert to SDR** tone-maps the output to Rec. 709 and keeps the HDR original.
+It also relies on Apple's private `WallpaperExtensionKit`, so any macOS update can break it.
 
-## Wallpaper Engine
+## Build
 
-![Phosphene’s library at its Wallpaper Engine section, with Steam Workshop downloads ready to become videos](.github/phosphene-library.png)
+You need macOS 26 or later, Xcode, and a signing identity. There are no prebuilt downloads.
 
-The Steam Workshop has hundreds of thousands of animated wallpapers made for Wallpaper Engine, a Windows program. Phosphene turns them into video wallpapers: subscribe in Steam, pick them in the library's Wallpaper Engine section, and choose Make Videos.
+```sh
+xcodebuild -project Liderally.xcodeproj -scheme Liderally -configuration Release \
+  -derivedDataPath build CODE_SIGN_STYLE=Manual \
+  CODE_SIGN_IDENTITY="Apple Development" DEVELOPMENT_TEAM=<your team id> build
+```
 
-Wallpaper Engine runs in Windows Steam. [Sevoflurane](https://kagerou.glass/sevoflurane/?from=phosphene-readme) brings that Steam to your Mac, free, from the same developer. What a video keeps and what it leaves out: [WALLPAPER-ENGINE.md](WALLPAPER-ENGINE.md).
+Copy `build/Build/Products/Release/Liderally.app` to `/Applications` and open it. Add a video in the Library, then pick it in **System Settings → Wallpaper**.
 
-Wallpaper Engine is a trademark of Wallpaper Engine Team; Steam is a trademark of Valve Corporation. Phosphene is an independent app.
+## Credits
 
-## Counting
+Liderally is built on [Phosphene](https://github.com/kageroumado/phosphene) by kageroumado, which does the genuinely hard part: getting your own videos into the macOS wallpaper pipeline. Most of the code comes from there.
 
-Nothing is sent unless you say so. The menu bar asks once whether to count this Mac; if you count yourself in, Phosphene sends one anonymous check-in on each day you use it: the Phosphene and macOS versions, chip family and memory size, language and date, how many of the last 7 days you used it, whether you have your own videos, and how many displays. It never includes which videos you use, and nothing in it names you. A second tier adds a scrubbed report when Phosphene itself crashes. Turning it off requests deletion of what this Mac sent. Every field is listed in the [Digoxin reference](https://github.com/kageroumado/digoxin/blob/main/REFERENCE.md).
+On top of it I added the lid behaviour, and took out what I don't need: Wallpaper Engine import, the self-updater and the usage reporting. Please don't report Liderally bugs to Phosphene.
 
-## Notes
-
-- macOS 26+ · Apple silicon or Intel.
-- Homebrew: `brew install --cask phosphene`.
-- Uses private `WallpaperExtensionKit` APIs, which macOS updates can change. [Troubleshooting and implementation](REFERENCE.md).
+MIT. See [LICENSE](LICENSE).

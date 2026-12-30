@@ -6,10 +6,10 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>glass.kagerou.phosphene</string>
+			<string>it.mirkomassa.liderally</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>phosphene</string>
+				<string>liderally</string>
 			</array>
 		</dict>
 	</array>
@@ -17,9 +17,9 @@
 	<array>
 		<dict>
 			<key>UTTypeIdentifier</key>
-			<string>glass.kagerou.phosphene.library-video</string>
+			<string>it.mirkomassa.liderally.library-video</string>
 			<key>UTTypeDescription</key>
-			<string>Phosphene Library Video</string>
+			<string>Liderally Library Video</string>
 			<key>UTTypeConformsTo</key>
 			<array>
 				<string>public.data</string>

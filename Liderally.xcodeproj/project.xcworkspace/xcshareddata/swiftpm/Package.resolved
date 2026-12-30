@@ -1,0 +1,15 @@
+{
+  "originHash" : "1afad323936296f7cefa0ddca339249832fa8c0fc50f774e56e687d903ca636a",
+  "pins" : [
+    {
+      "identity" : "propofol",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/kageroumado/propofol.git",
+      "state" : {
+        "revision" : "eac9055ca7373fa94aa5b9b501f3a83b3dc1ef80",
+        "version" : "0.2.1"
+      }
+    }
+  ],
+  "version" : 3
+}

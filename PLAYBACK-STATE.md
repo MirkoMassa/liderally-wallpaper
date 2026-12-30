@@ -11,7 +11,7 @@ How the extension decides whether each wallpaper surface plays, and how that dec
                               ├─ PlaybackReducer.targets(state) -> [SurfaceKey: SurfaceTarget]   pure
                               │     └─▶ one SurfaceTargetCell per surface (@Observable)
                               │            └─▶ Observations ─▶ VideoRenderer.apply  (renderer queue)
-                              └─ PlaybackReducer.published(state) ─▶ Observations ─▶ phosphene-state.json
+                              └─ PlaybackReducer.published(state) ─▶ Observations ─▶ liderally-state.json
 ```
 
 | File | Role |
@@ -19,7 +19,7 @@ How the extension decides whether each wallpaper surface plays, and how that dec
 | `PlaybackPolicy.swift` | `PlaybackPolicy.compute`: the leaf decision from one surface's presentation plus environment. Typed `PresentationMode`, `ActivityState`, `PowerState`. |
 | `PlaybackModel.swift` | `PlaybackState`, `PlaybackEvent`, `SurfaceTarget`, `PublishedState`, and `PlaybackReducer`. Pure, compiled into the test target. |
 | `PlaybackStore.swift` | The only owner of `PlaybackState`. Runs the reducer, keeps one observable target cell per surface, makes renderers follow their cell, publishes the state file. |
-| `SystemEvents.swift`, `PrefsSource.swift`, `PowerMonitor.swift` | Event sources: display sleep/wake, loginwindow lock/unlock, the app's prefs file, power/thermal/Game Mode/backlight. |
+| `LidMonitor.swift`, `SystemEvents.swift`, `PrefsSource.swift`, `PowerMonitor.swift` | Event sources: the lid opening and closing, display sleep/wake, loginwindow lock/unlock, the app's prefs file, power/thermal/Game Mode/backlight. |
 | `WallpaperXPCHandler.swift` | The agent protocol. Emits `surfaceAcquired`, `agentUpdate`, `surfaceRemoved`, `shufflePicked`, `videoRemoved`. |
 | `SurfaceRegistry.swift` | Resources only: remote `CAContext`, root layer, renderer per surface, and the WallpaperID → surface map. |
 | `VideoRenderer.swift` | The AVFoundation pipeline. Its pause, ramp, and deep-pause state is confined to its own serial queue. |
@@ -33,6 +33,8 @@ How the extension decides whether each wallpaper surface plays, and how that dec
 - **Ramps are part of the target.** The event that changed a surface decides whether the change ramps: a presentation change in lock-screen-only mode, or a window-coverage change. Everything else cuts.
 - **Published state is derived.** The current video is the choice of the newest live desktop surface, falling back to the last one seen. The agent does not send `selectedChoicesDidChange` to third-party providers on macOS 27.
 
+- **Only the lid starts a video over.** `SurfaceTarget.restarts` rises when the lid opens, and when it is closed with the displays asleep, so the first frame is ready before the screen is visible. Locks, unlocks and display sleep with the lid open never touch it, nor do surfaces on external displays.
+
 ## Threads
 
 - Main actor: the store, target cells, follower tasks, the publisher.
@@ -41,4 +43,4 @@ How the extension decides whether each wallpaper surface plays, and how that dec
 
 ## Testing
 
-`PhospheneTests/PlaybackReducerTests.swift` replays event sequences through the pure reducer, one test per field report or defect of the previous model. New behavior starts there: write the event sequence that reproduces it, then change the reducer or `PlaybackPolicy.compute`.
+`LiderallyTests/PlaybackReducerTests.swift` replays event sequences through the pure reducer, one test per field report or defect of the previous model. New behavior starts there: write the event sequence that reproduces it, then change the reducer or `PlaybackPolicy.compute`.
